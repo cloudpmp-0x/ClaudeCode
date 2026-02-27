@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "financial-analysis": {
+      "command": "node",
+      "args": ["packages/financial-analysis/dist/index.js"],
+      "description": "Core financial analysis tools: NPV, IRR, WACC, CAGR, PV/FV, Gordon Growth, Sharpe Ratio"
+    },
+    "investment-banking": {
+      "command": "node",
+      "args": ["packages/investment-banking/dist/index.js"],
+      "description": "Investment banking tools: DCF valuation, comparable company analysis, LBO modeling, M&A accretion/dilution"
+    },
+    "equity-research": {
+      "command": "node",
+      "args": ["packages/equity-research/dist/index.js"],
+      "description": "Equity research tools: financial ratio analysis, multi-method stock valuation, earnings growth analysis, sector comparison"
+    },
+    "private-equity": {
+      "command": "node",
+      "args": ["packages/private-equity/dist/index.js"],
+      "description": "Private equity tools: fund performance (TVPI/DPI/IRR), portfolio company monitoring, carried interest waterfall, due diligence scorecard"
+    },
+    "wealth-management": {
+      "command": "node",
+      "args": ["packages/wealth-management/dist/index.js"],
+      "description": "Wealth management tools: portfolio optimization, risk analysis (VaR/Sharpe/drawdown), retirement planning, tax-loss harvesting"
+    }
+  }
+}

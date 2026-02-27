@@ -1,0 +1,18 @@
+{
+  "name": "@financial-services/wealth-management",
+  "version": "1.0.0",
+  "description": "Wealth management MCP server — portfolio optimization, risk analysis, retirement planning, asset allocation",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@financial-services/financial-analysis": "1.0.0",
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0"
+  }
+}

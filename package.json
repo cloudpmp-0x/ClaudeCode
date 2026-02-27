@@ -1,0 +1,20 @@
+{
+  "name": "financial-services-plugins",
+  "version": "1.0.0",
+  "description": "Financial services MCP servers for Claude Code",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces",
+    "start:financial-analysis": "node packages/financial-analysis/dist/index.js",
+    "start:investment-banking": "node packages/investment-banking/dist/index.js",
+    "start:equity-research": "node packages/equity-research/dist/index.js",
+    "start:private-equity": "node packages/private-equity/dist/index.js",
+    "start:wealth-management": "node packages/wealth-management/dist/index.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
