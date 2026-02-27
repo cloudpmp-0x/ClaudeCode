@@ -4,6 +4,16 @@
   "description": "Core financial analysis MCP server — base dependency for all financial plugins",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./utils.js": {
+      "types": "./dist/utils.d.ts",
+      "default": "./dist/utils.js"
+    }
+  },
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js"
