@@ -12,6 +12,7 @@ import {
   gordonGrowthModel,
   sharpeRatio,
   standardDeviation,
+  dcfAnalysis,
   formatCurrency,
   formatPercent,
   formatMultiple,
@@ -237,6 +238,103 @@ server.tool(
             volatility: formatPercent(sd),
             riskFreeRate: formatPercent(riskFreeRate),
           }, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+// ---------- DCF Analysis ----------
+server.tool(
+  "dcf_analysis",
+  "Comprehensive Discounted Cash Flow analysis: projects revenue to FCF, computes terminal value (perpetuity growth and exit multiple), enterprise/equity value, price per share, and WACC vs terminal-growth sensitivity matrix",
+  {
+    baseRevenue: z.number().positive().describe("Most recent annual revenue (LTM)"),
+    revenueGrowthRates: z.array(z.number()).describe("Projected revenue growth rate for each forecast year (e.g. [0.15, 0.12, 0.10, 0.08, 0.06])"),
+    ebitdaMargin: z.number().min(0).max(1).describe("Target EBITDA margin as a decimal (e.g. 0.25 for 25%)"),
+    taxRate: z.number().min(0).max(1).default(0.21).describe("Effective tax rate (default 21%)"),
+    capexPctOfRevenue: z.number().min(0).max(1).default(0.05).describe("Capital expenditure as % of revenue (default 5%)"),
+    nwcPctOfRevenue: z.number().min(0).max(1).default(0.08).describe("Net working capital as % of revenue (default 8%)"),
+    daRate: z.number().min(0).max(1).default(0.03).describe("Depreciation & amortization as % of revenue (default 3%)"),
+    discountRate: z.number().describe("WACC or discount rate (e.g. 0.10 for 10%)"),
+    terminalGrowthRate: z.number().describe("Long-term perpetual growth rate (e.g. 0.025 for 2.5%)"),
+    exitEbitdaMultiple: z.number().positive().default(12).describe("Exit EV/EBITDA multiple for terminal value (default 12x)"),
+    netDebt: z.number().default(0).describe("Net debt (total debt minus cash) to bridge EV to equity value"),
+    sharesOutstanding: z.number().positive().default(1).describe("Diluted shares outstanding for per-share valuation"),
+  },
+  async (params) => {
+    const result = dcfAnalysis(params);
+
+    const formatProjection = (p: (typeof result.projections)[0]) => ({
+      year: p.year,
+      revenue: formatCurrency(p.revenue),
+      ebitda: formatCurrency(p.ebitda),
+      ebit: formatCurrency(p.ebit),
+      nopat: formatCurrency(p.nopat),
+      capex: formatCurrency(p.capex),
+      changeInNWC: formatCurrency(p.changeInNWC),
+      fcf: formatCurrency(p.fcf),
+    });
+
+    const formatValuation = (v: typeof result.valuation.perpetuityGrowth) => ({
+      enterpriseValue: formatCurrency(v.enterpriseValue),
+      equityValue: formatCurrency(v.equityValue),
+      pricePerShare: formatCurrency(v.pricePerShare),
+      terminalValuePctOfEV: formatPercent(v.terminalValuePctOfEV),
+    });
+
+    const sensitivityTable = result.sensitivity
+      .filter((s) => !isNaN(s.ev))
+      .map((s) => ({
+        wacc: formatPercent(s.wacc),
+        terminalGrowthRate: formatPercent(s.tgr),
+        enterpriseValue: formatCurrency(s.ev),
+        pricePerShare: formatCurrency(
+          (s.ev - params.netDebt) / params.sharesOutstanding
+        ),
+      }));
+
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: JSON.stringify(
+            {
+              projections: result.projections.map(formatProjection),
+              pvOfProjectedFCFs: formatCurrency(result.totalPVofFCFs),
+              terminalValue: {
+                perpetuityGrowthMethod: {
+                  terminalValue: formatCurrency(result.terminalValues.perpetuityGrowth.terminalValue),
+                  pvOfTerminalValue: formatCurrency(result.terminalValues.perpetuityGrowth.pvTerminal),
+                },
+                exitMultipleMethod: {
+                  terminalValue: formatCurrency(result.terminalValues.exitMultiple.terminalValue),
+                  pvOfTerminalValue: formatCurrency(result.terminalValues.exitMultiple.pvTerminal),
+                },
+              },
+              valuation: {
+                perpetuityGrowthMethod: formatValuation(result.valuation.perpetuityGrowth),
+                exitMultipleMethod: formatValuation(result.valuation.exitMultiple),
+              },
+              sensitivityAnalysis: sensitivityTable,
+              assumptions: {
+                baseRevenue: formatCurrency(result.assumptions.baseRevenue),
+                revenueGrowthRates: result.assumptions.revenueGrowthRates.map(formatPercent),
+                ebitdaMargin: formatPercent(result.assumptions.ebitdaMargin),
+                taxRate: formatPercent(result.assumptions.taxRate),
+                capexPctOfRevenue: formatPercent(result.assumptions.capexPctOfRevenue),
+                nwcPctOfRevenue: formatPercent(result.assumptions.nwcPctOfRevenue),
+                daRate: formatPercent(result.assumptions.daRate),
+                discountRate: formatPercent(result.assumptions.discountRate),
+                terminalGrowthRate: formatPercent(result.assumptions.terminalGrowthRate),
+                exitEbitdaMultiple: formatMultiple(result.assumptions.exitEbitdaMultiple),
+                netDebt: formatCurrency(result.assumptions.netDebt),
+                sharesOutstanding: result.assumptions.sharesOutstanding.toLocaleString(),
+              },
+            },
+            null,
+            2
+          ),
         },
       ],
     };

@@ -108,6 +108,228 @@ export function sharpeRatio(
   return (meanReturn - riskFreeRate) / sd;
 }
 
+/** Project Free Cash Flows from base revenue */
+export function projectFCFs(
+  baseRevenue: number,
+  revenueGrowthRates: number[],
+  ebitdaMargin: number,
+  taxRate: number,
+  capexPctOfRevenue: number,
+  nwcPctOfRevenue: number,
+  daRate: number
+): { years: DCFYearProjection[]; fcfs: number[] } {
+  const years: DCFYearProjection[] = [];
+  const fcfs: number[] = [];
+  let prevRevenue = baseRevenue;
+  let prevNWC = baseRevenue * nwcPctOfRevenue;
+
+  for (let i = 0; i < revenueGrowthRates.length; i++) {
+    const revenue = prevRevenue * (1 + revenueGrowthRates[i]);
+    const ebitda = revenue * ebitdaMargin;
+    const depreciation = revenue * daRate;
+    const ebit = ebitda - depreciation;
+    const taxes = ebit * taxRate;
+    const nopat = ebit - taxes;
+    const capex = revenue * capexPctOfRevenue;
+    const nwc = revenue * nwcPctOfRevenue;
+    const changeInNWC = nwc - prevNWC;
+    const fcf = nopat + depreciation - capex - changeInNWC;
+
+    years.push({
+      year: i + 1,
+      revenue,
+      ebitda,
+      ebit,
+      nopat,
+      depreciation,
+      capex,
+      changeInNWC,
+      fcf,
+    });
+    fcfs.push(fcf);
+
+    prevRevenue = revenue;
+    prevNWC = nwc;
+  }
+
+  return { years, fcfs };
+}
+
+export interface DCFYearProjection {
+  year: number;
+  revenue: number;
+  ebitda: number;
+  ebit: number;
+  nopat: number;
+  depreciation: number;
+  capex: number;
+  changeInNWC: number;
+  fcf: number;
+}
+
+export interface TerminalValueResult {
+  perpetuityGrowth: { terminalValue: number; pvTerminal: number };
+  exitMultiple: { terminalValue: number; pvTerminal: number };
+}
+
+/** Calculate terminal value using both perpetuity growth and exit multiple methods */
+export function terminalValue(
+  lastFCF: number,
+  lastEbitda: number,
+  terminalGrowthRate: number,
+  discountRate: number,
+  exitEbitdaMultiple: number,
+  projectionYears: number
+): TerminalValueResult {
+  // Gordon Growth perpetuity method
+  const tvPerpGrowth =
+    (lastFCF * (1 + terminalGrowthRate)) / (discountRate - terminalGrowthRate);
+  const pvPerpGrowth = tvPerpGrowth / Math.pow(1 + discountRate, projectionYears);
+
+  // Exit multiple method
+  const tvExitMult = lastEbitda * exitEbitdaMultiple;
+  const pvExitMult = tvExitMult / Math.pow(1 + discountRate, projectionYears);
+
+  return {
+    perpetuityGrowth: { terminalValue: tvPerpGrowth, pvTerminal: pvPerpGrowth },
+    exitMultiple: { terminalValue: tvExitMult, pvTerminal: pvExitMult },
+  };
+}
+
+/** Build a sensitivity matrix of enterprise values across WACC and terminal growth rate ranges */
+export function dcfSensitivity(
+  fcfs: number[],
+  lastFCF: number,
+  waccRange: number[],
+  terminalGrowthRange: number[]
+): { wacc: number; tgr: number; ev: number }[] {
+  const results: { wacc: number; tgr: number; ev: number }[] = [];
+
+  for (const w of waccRange) {
+    for (const tgr of terminalGrowthRange) {
+      if (w <= tgr) {
+        results.push({ wacc: w, tgr, ev: NaN });
+        continue;
+      }
+      const pvFCFs = fcfs.reduce(
+        (sum, cf, t) => sum + cf / Math.pow(1 + w, t + 1),
+        0
+      );
+      const tv = (lastFCF * (1 + tgr)) / (w - tgr);
+      const pvTV = tv / Math.pow(1 + w, fcfs.length);
+      results.push({ wacc: w, tgr, ev: pvFCFs + pvTV });
+    }
+  }
+
+  return results;
+}
+
+/** Full DCF analysis combining projections, terminal value, and valuation */
+export function dcfAnalysis(params: {
+  baseRevenue: number;
+  revenueGrowthRates: number[];
+  ebitdaMargin: number;
+  taxRate: number;
+  capexPctOfRevenue: number;
+  nwcPctOfRevenue: number;
+  daRate: number;
+  discountRate: number;
+  terminalGrowthRate: number;
+  exitEbitdaMultiple: number;
+  netDebt: number;
+  sharesOutstanding: number;
+}) {
+  const {
+    baseRevenue, revenueGrowthRates, ebitdaMargin, taxRate,
+    capexPctOfRevenue, nwcPctOfRevenue, daRate, discountRate,
+    terminalGrowthRate, exitEbitdaMultiple, netDebt, sharesOutstanding,
+  } = params;
+
+  // Project FCFs
+  const { years, fcfs } = projectFCFs(
+    baseRevenue, revenueGrowthRates, ebitdaMargin,
+    taxRate, capexPctOfRevenue, nwcPctOfRevenue, daRate
+  );
+
+  // Discount projected FCFs
+  const pvFCFs = fcfs.map((cf, t) => cf / Math.pow(1 + discountRate, t + 1));
+  const totalPVofFCFs = pvFCFs.reduce((a, b) => a + b, 0);
+
+  // Terminal value (both methods)
+  const lastFCF = fcfs[fcfs.length - 1];
+  const lastEbitda = years[years.length - 1].ebitda;
+  const tv = terminalValue(
+    lastFCF, lastEbitda, terminalGrowthRate,
+    discountRate, exitEbitdaMultiple, fcfs.length
+  );
+
+  // Enterprise and equity values under both methods
+  const evPerpGrowth = totalPVofFCFs + tv.perpetuityGrowth.pvTerminal;
+  const evExitMult = totalPVofFCFs + tv.exitMultiple.pvTerminal;
+
+  const equityPerpGrowth = evPerpGrowth - netDebt;
+  const equityExitMult = evExitMult - netDebt;
+
+  const pricePerSharePerpGrowth = equityPerpGrowth / sharesOutstanding;
+  const pricePerShareExitMult = equityExitMult / sharesOutstanding;
+
+  // Sensitivity analysis
+  const waccStep = 0.005;
+  const tgrStep = 0.005;
+  const waccRange = [
+    discountRate - 2 * waccStep,
+    discountRate - waccStep,
+    discountRate,
+    discountRate + waccStep,
+    discountRate + 2 * waccStep,
+  ];
+  const tgrRange = [
+    terminalGrowthRate - 2 * tgrStep,
+    terminalGrowthRate - tgrStep,
+    terminalGrowthRate,
+    terminalGrowthRate + tgrStep,
+    terminalGrowthRate + 2 * tgrStep,
+  ];
+  const sensitivity = dcfSensitivity(fcfs, lastFCF, waccRange, tgrRange);
+
+  return {
+    projections: years,
+    fcfs,
+    pvFCFs,
+    totalPVofFCFs,
+    terminalValues: tv,
+    valuation: {
+      perpetuityGrowth: {
+        enterpriseValue: evPerpGrowth,
+        equityValue: equityPerpGrowth,
+        pricePerShare: pricePerSharePerpGrowth,
+        terminalValuePctOfEV: tv.perpetuityGrowth.pvTerminal / evPerpGrowth,
+      },
+      exitMultiple: {
+        enterpriseValue: evExitMult,
+        equityValue: equityExitMult,
+        pricePerShare: pricePerShareExitMult,
+        terminalValuePctOfEV: tv.exitMultiple.pvTerminal / evExitMult,
+      },
+    },
+    sensitivity,
+    assumptions: {
+      baseRevenue,
+      revenueGrowthRates,
+      ebitdaMargin,
+      taxRate,
+      capexPctOfRevenue,
+      nwcPctOfRevenue,
+      daRate,
+      discountRate,
+      terminalGrowthRate,
+      exitEbitdaMultiple,
+      netDebt,
+      sharesOutstanding,
+    },
+  };
+}
+
 /** Gordon Growth Model — intrinsic value of a stock */
 export function gordonGrowthModel(
   dividend: number,
