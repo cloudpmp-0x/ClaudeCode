@@ -34,6 +34,7 @@ npm run build
 | `cagr` | Compound Annual Growth Rate |
 | `present_value` | Present Value of future cash flow |
 | `future_value` | Future Value of present cash flow |
+| `dcf_valuation` | Discounted Cash Flow with terminal value |
 | `gordon_growth_model` | Dividend Discount Model |
 | `sharpe_ratio` | Risk-adjusted return |
 

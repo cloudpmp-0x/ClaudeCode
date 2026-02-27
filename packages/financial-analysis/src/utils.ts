@@ -108,6 +108,56 @@ export function sharpeRatio(
   return (meanReturn - riskFreeRate) / sd;
 }
 
+export interface DcfResult {
+  pvOfFCFs: number;
+  terminalValue: number;
+  pvOfTerminalValue: number;
+  enterpriseValue: number;
+  equityValue: number;
+  pricePerShare: number;
+  terminalValuePctOfEV: number;
+}
+
+/**
+ * Discounted Cash Flow valuation with Gordon Growth terminal value.
+ * FCFs are assumed to occur at end of each period (period 1, 2, …, n).
+ */
+export function dcf(
+  freeCashFlows: number[],
+  discountRate: number,
+  terminalGrowthRate: number,
+  netDebt = 0,
+  sharesOutstanding = 1
+): DcfResult {
+  if (discountRate <= terminalGrowthRate) {
+    throw new Error("Discount rate must exceed terminal growth rate");
+  }
+  const lastFCF = freeCashFlows[freeCashFlows.length - 1];
+  const terminalValue =
+    (lastFCF * (1 + terminalGrowthRate)) / (discountRate - terminalGrowthRate);
+
+  const pvFCFs = freeCashFlows.map(
+    (cf, t) => cf / Math.pow(1 + discountRate, t + 1)
+  );
+  const totalPvFCFs = pvFCFs.reduce((a, b) => a + b, 0);
+  const pvOfTerminalValue =
+    terminalValue / Math.pow(1 + discountRate, freeCashFlows.length);
+
+  const enterpriseValue = totalPvFCFs + pvOfTerminalValue;
+  const equityValue = enterpriseValue - netDebt;
+  const pricePerShare = equityValue / sharesOutstanding;
+
+  return {
+    pvOfFCFs: totalPvFCFs,
+    terminalValue,
+    pvOfTerminalValue,
+    enterpriseValue,
+    equityValue,
+    pricePerShare,
+    terminalValuePctOfEV: pvOfTerminalValue / enterpriseValue,
+  };
+}
+
 /** Gordon Growth Model — intrinsic value of a stock */
 export function gordonGrowthModel(
   dividend: number,

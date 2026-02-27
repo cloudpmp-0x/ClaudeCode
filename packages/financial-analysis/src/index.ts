@@ -7,6 +7,7 @@ import {
   irr,
   wacc,
   cagr,
+  dcf,
   presentValue,
   futureValue,
   gordonGrowthModel,
@@ -207,6 +208,45 @@ server.tool(
             intrinsicValue: result,
             formatted: formatCurrency(result),
             dividendYield: formatPercent(annualDividend / result),
+          }, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+// ---------- DCF Valuation ----------
+server.tool(
+  "dcf_valuation",
+  "Perform a Discounted Cash Flow (DCF) valuation with Gordon Growth terminal value",
+  {
+    freeCashFlows: z.array(z.number()).describe("Projected free cash flows for each year (end-of-period)"),
+    discountRate: z.number().describe("WACC or required rate of return (e.g. 0.10 for 10%)"),
+    terminalGrowthRate: z.number().describe("Long-term perpetual growth rate (e.g. 0.025 for 2.5%)"),
+    netDebt: z.number().default(0).describe("Net debt to subtract from enterprise value (default 0)"),
+    sharesOutstanding: z.number().positive().default(1).describe("Diluted shares outstanding (default 1)"),
+  },
+  async ({ freeCashFlows, discountRate, terminalGrowthRate, netDebt, sharesOutstanding }) => {
+    const result = dcf(freeCashFlows, discountRate, terminalGrowthRate, netDebt, sharesOutstanding);
+    return {
+      content: [
+        {
+          type: "text" as const,
+          text: JSON.stringify({
+            enterpriseValue: formatCurrency(result.enterpriseValue),
+            equityValue: formatCurrency(result.equityValue),
+            pricePerShare: formatCurrency(result.pricePerShare),
+            pvOfFCFs: formatCurrency(result.pvOfFCFs),
+            terminalValue: formatCurrency(result.terminalValue),
+            pvOfTerminalValue: formatCurrency(result.pvOfTerminalValue),
+            terminalValuePctOfEV: formatPercent(result.terminalValuePctOfEV),
+            assumptions: {
+              discountRate: formatPercent(discountRate),
+              terminalGrowthRate: formatPercent(terminalGrowthRate),
+              projectionYears: freeCashFlows.length,
+              netDebt: formatCurrency(netDebt),
+              sharesOutstanding,
+            },
           }, null, 2),
         },
       ],
