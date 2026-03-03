@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Snake</title>
+    <link rel="stylesheet" href="./snake.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1>Snake</h1>
+      <p class="meta">Score: <strong data-score>0</strong></p>
+      <p class="meta" data-status>Running</p>
+
+      <section class="board" data-game-board aria-label="Snake game board"></section>
+
+      <div class="actions">
+        <button type="button" data-restart>Restart</button>
+      </div>
+
+      <div class="controls" aria-label="Directional controls">
+        <button type="button" data-direction="up">↑</button>
+        <div class="row">
+          <button type="button" data-direction="left">←</button>
+          <button type="button" data-direction="down">↓</button>
+          <button type="button" data-direction="right">→</button>
+        </div>
+      </div>
+
+      <p class="hint">Use Arrow keys or WASD.</p>
+    </main>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

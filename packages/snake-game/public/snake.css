@@ -1,0 +1,78 @@
+:root {
+  color-scheme: light;
+  font-family: Arial, sans-serif;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: #f5f6f8;
+  color: #111;
+}
+
+.container {
+  max-width: 480px;
+  margin: 0 auto;
+  text-align: center;
+}
+
+.meta {
+  margin: 6px 0;
+}
+
+.board {
+  width: min(90vw, 400px);
+  height: min(90vw, 400px);
+  margin: 12px auto;
+  display: grid;
+  grid-template-columns: repeat(20, 1fr);
+  grid-template-rows: repeat(20, 1fr);
+  gap: 1px;
+  background: #d0d2d7;
+  border: 1px solid #b7bac2;
+}
+
+.cell {
+  background: #fff;
+}
+
+.cell.snake,
+.cell.snake-head {
+  background: #1f7a1f;
+}
+
+.cell.snake-head {
+  background: #145614;
+}
+
+.cell.food {
+  background: #cc1f1f;
+}
+
+.actions {
+  margin: 8px 0 12px;
+}
+
+button {
+  min-width: 48px;
+  min-height: 36px;
+  border: 1px solid #9aa0ac;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.controls {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.row {
+  display: flex;
+  gap: 6px;
+}
+
+.hint {
+  color: #4a4f59;
+  font-size: 0.9rem;
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@financial-services/snake-game",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Classic Snake browser game",
+  "scripts": {
+    "build": "node -e \"console.log('snake-game is static; no build step')\"",
+    "start": "node server.js",
+    "test": "node --test tests/gameLogic.test.js"
+  }
+}

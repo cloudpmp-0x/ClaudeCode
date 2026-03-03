@@ -78,3 +78,21 @@ The `.mcp.json` file auto-configures all servers. After building, Claude Code wi
 > "Analyze my portfolio risk given these monthly returns..."
 
 > "Calculate carried interest for a $500M fund with 1.8x TVPI."
+
+## Snake Game
+
+A minimal classic Snake implementation is available at `packages/snake-game`.
+
+Run locally:
+
+```bash
+npm run start:snake
+```
+
+Then open `http://localhost:4173`.
+
+Manual verification checklist:
+- Arrow keys + WASD move the snake.
+- Eating food increases score and snake length.
+- Hitting a wall or the snake body triggers game-over.
+- Restart button resets score, snake position, and food.
