@@ -1,0 +1,19 @@
+{
+  "name": "@financial-services/cloud-tasks",
+  "version": "1.0.0",
+  "description": "Cloud task queue MCP server — schedule and run financial analysis tasks asynchronously",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js"
+  },
+  "dependencies": {
+    "@financial-services/financial-analysis": "1.0.0",
+    "@modelcontextprotocol/sdk": "^1.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "typescript": "^5.4.0"
+  }
+}

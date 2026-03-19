@@ -24,6 +24,11 @@
       "command": "node",
       "args": ["packages/wealth-management/dist/index.js"],
       "description": "Wealth management tools: portfolio optimization, risk analysis (VaR/Sharpe/drawdown), retirement planning, tax-loss harvesting"
+    },
+    "cloud-tasks": {
+      "command": "node",
+      "args": ["packages/cloud-tasks/dist/index.js"],
+      "description": "Cloud task queue: submit financial analysis tasks asynchronously, poll status, batch submit, cancel tasks"
     }
   }
 }
